@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yilan Oyunu</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBuH5yDX25EWsAEuCtvIjaHaXXGA83eD10",
+            authDomain: "snake-games-fbd29.firebaseapp.com",
+            databaseURL: "https://snake-games-fbd29-default-rtdb.firebaseio.com",
+            projectId: "snake-games-fbd29",
+            storageBucket: "snake-games-fbd29.firebasestorage.app",
+            messagingSenderId: "166346090453",
+            appId: "1:166346090453:web:33b20b4ebea8e91be8bf5c",
+            measurementId: "G-9FCYSRGHZ4"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+    </script>
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <div class="theme-toggle">
+                <button id="langToggleBtn" style="margin-right: auto; font-weight: bold; background: var(--accent-color); color: white;">EN</button>
+                <button id="lightModeBtn" class="active" data-i18n="lightMode">Aydinlik</button>
+                <button id="darkModeBtn" data-i18n="darkMode">Karanlik</button>
+                <span id="currentUserDisplay" style="margin-left: auto; align-self: center; font-weight: bold; color: var(--accent-color); display: none;"></span>
+                <button id="accountBtn" class="primary-btn" style="margin-left: auto; padding: 0.3rem 0.8rem;" data-i18n="loginBtn">Giriş</button>
+                <button id="logoutBtn" class="secondary-btn hidden" style="margin-left: 10px; border-color: #ef4444; color: #ef4444; padding: 0.3rem 0.8rem;" data-i18n="logoutBtn">Çıkış</button>
+                <button id="resetAccountBtn" style="color: #ef4444; border-color: #ef4444; margin-left: 10px;" data-i18n="reset">Sifirla</button>
+            </div>
+            <h1 data-i18n="title">YILAN OYUNU</h1>
+            <div class="header-stats">
+                <div class="score-box">
+                    <span class="label" data-i18n="coinsLabel">Para</span>
+                    <span id="moneyDisplay">0</span>
+                </div>
+                <div class="score-box">
+                    <span class="label" data-i18n="scoreLabel">Skor</span>
+                    <span id="score">0</span>
+                </div>
+                <div class="score-box">
+                    <span class="label" data-i18n="bestLabel">Rekor</span>
+                    <span id="highScore">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN MENU -->
+        <div id="mainMenuScreen" class="screen-view active">
+            <button id="menuPlayBtn" class="primary-btn menu-btn" data-i18n="playBtn">Oyuna Basla</button>
+            <button id="menuStoreBtn" class="secondary-btn menu-btn" data-i18n="storeBtn">Magaza</button>
+            <button id="menuLeaderBtn" class="secondary-btn menu-btn" data-i18n="leaderBtn"> Liderboard</button>
+            <button id="menuStatsBtn" class="secondary-btn menu-btn" data-i18n="statsBtn"> İstatistikler</button>
+        </div>
+
+        <!-- STORE -->
+        <div id="storeScreen" class="screen-view hidden">
+            <div class="store-header">
+                <h2 data-i18n="storeTitle">Magaza</h2>
+                <span class="store-balance"><span data-i18n="balance">Bakiye:</span> <span id="storeMoneyDisplay">0</span></span>
+            </div>
+            
+            <h3 class="store-section-title" data-i18n="storeSkinsTitle">Gorunumler (Skinler)</h3>
+            <div class="store-grid" id="storeSkins">
+                <!-- JavaScript tarafindan doldurulacak -->
+            </div>
+            
+            <h3 class="store-section-title" data-i18n="storePowersTitle">Ozel Gucler (Pasif)</h3>
+            <div class="store-grid" id="storePowers">
+                <!-- JavaScript tarafindan doldurulacak -->
+            </div>
+
+            <button id="storeBackBtn" class="secondary-btn menu-btn" style="margin-top: 1rem;" data-i18n="returnMenu">Ana Menuye Don</button>
+        </div>
+
+        <!-- GAME CANVAS -->
+        <div id="gameScreen" class="screen-view canvas-wrapper hidden">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            
+            <div id="gameOverScreen" class="overlay hidden">
+                <h2 data-i18n="gameOver">Oyun Bitti</h2>
+                <p><span data-i18n="earnedCoins">Bu Tur Kazanilan Para:</span> <span id="earnedMoney">0</span></p>
+                <p><span data-i18n="finalScore">Final Skor:</span> <span id="finalScore">0</span></p>
+                <button id="restartBtn" class="primary-btn" data-i18n="playAgain">Tekrar Oyna</button>
+                <button id="gameToMenuBtn" class="secondary-btn" style="margin-top: 10px;" data-i18n="menuBtn">Menuye Don</button>
+            </div>
+        </div>
+
+        <!-- MOBİL KONTROLLER -->
+        <div id="mobileControls" class="mobile-controls hidden">
+            <div class="mobile-row">
+                <button class="mobile-btn" id="mbUp"></button>
+            </div>
+            <div class="mobile-row">
+                <button class="mobile-btn" id="mbLeft"></button>
+                <button class="mobile-btn" id="mbDown"></button>
+                <button class="mobile-btn" id="mbRight"></button>
+            </div>
+        </div>
+
+        <div class="controls-hint">
+            <p data-i18n="hint">Hareket etmek icin Yukari Asagi Sag Sol veya W A S D kullanin.</p>
+        </div>
+
+        <!-- ACCOUNT MODAL -->
+        <div id="accountModal" class="overlay hidden">
+            <div class="account-box" style="background: var(--bg-color); padding: 2rem; border-radius: 12px; border: 2px solid var(--accent-color); text-align: center; max-width: 320px; width: 90%;">
+                <h2 data-i18n="accountTitle" style="margin-top: 0; color: var(--text-color);">Hesap Sistemi</h2>
+                <input type="text" id="usernameInput" placeholder="Kullanıcı Adı" class="account-input">
+                <input type="password" id="passwordInput" placeholder="Şifre" class="account-input">
+                <p id="accountError" style="color: #ef4444; display: none; margin: 0.5rem 0; font-weight: bold;" data-i18n="wrongPassword">Yanlış şifre!</p>
+                <div style="display: flex; gap: 10px; margin-top: 1rem;">
+                    <button id="loginSubmitBtn" class="primary-btn" style="flex: 1;" data-i18n="loginSubmit">Giriş / Kayıt</button>
+                    <button id="closeAccountBtn" class="secondary-btn" style="flex: 1;" data-i18n="cancel">İptal</button>
+                </div>
+                <p style="font-size: 0.8rem; margin-top: 1rem; color: var(--text-color); opacity: 0.7;" data-i18n="accountHint">
+                    Şifreniz yoksa hesabınız girdiğiniz şifreyle oluşturulur.
+                </p>
+            </div>
+        </div>
+
+        <!-- LİDERBOARD MODAL -->
+        <div id="leaderboardModal" class="overlay hidden" style="position:absolute;">
+            <div style="background:var(--bg-color);border:2px solid var(--accent-color);border-radius:14px;padding:2rem;width:90%;max-width:360px;max-height:80vh;overflow-y:auto;">
+                <h2 style="margin-top:0;color:var(--text-primary);"> <span data-i18n="leaderTitle">Liderboard</span></h2>
+                <div id="leaderboardList"></div>
+                <button id="leaderCloseBtn" class="secondary-btn" style="width:100%;margin-top:1rem;" data-i18n="close">Kapat</button>
+            </div>
+        </div>
+
+        <!-- İSTATİSTİK MODAL -->
+        <div id="statsModal" class="overlay hidden" style="position:absolute;">
+            <div style="background:var(--bg-color);border:2px solid var(--accent-color);border-radius:14px;padding:2rem;width:90%;max-width:360px;">
+                <h2 style="margin-top:0;color:var(--text-primary);"> <span data-i18n="statsTitle">İstatistikler</span></h2>
+                <div id="statsContent"></div>
+                <button id="statsCloseBtn" class="secondary-btn" style="width:100%;margin-top:1rem;" data-i18n="close">Kapat</button>
+            </div>
+        </div>
+    </div>
+    <!-- ADMIN GİRİŞ BUTONU - sağ üst köşe -->
+    <button id="adminOpenBtn" title="Admin Panel">&#9881;</button>
+
+    <!-- ADMIN ŞİFRE MODAL -->
+    <div id="adminPasswordModal" class="admin-modal-overlay hidden">
+        <div class="admin-modal-box">
+            <h2> Admin Girişi</h2>
+            <input type="password" id="adminPasswordInput" placeholder="Admin şifresi" class="account-input">
+            <p id="adminPasswordError" style="color:#ef4444; display:none; margin:0.5rem 0; font-weight:bold;">Yanlış şifre!</p>
+            <div style="display:flex; gap:10px; margin-top:1rem;">
+                <button id="adminPasswordSubmit" class="primary-btn" style="flex:1;">Giriş</button>
+                <button id="adminPasswordClose" class="secondary-btn" style="flex:1;">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanelModal" class="admin-modal-overlay hidden">
+        <div class="admin-modal-box admin-panel-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem;">
+                <h2 style="margin:0;"> Admin Paneli</h2>
+                <button id="adminPanelClose" class="secondary-btn" style="padding:0.3rem 0.8rem;"> Kapat</button>
+            </div>
+
+            <div class="admin-section">
+                <label class="admin-label"> Kullanıcı Adı</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="adminUserInput" class="admin-input" placeholder="Kullanıcı adı girin..." style="flex:1;">
+                    <button id="adminSearchUserBtn" class="primary-btn" style="padding:0.4rem 0.9rem;">Ara</button>
+                </div>
+                <p id="adminNoUser" style="color:#ef4444; font-size:0.85rem; margin-top:0.5rem; display:none;">Kullanıcı bulunamadı.</p>
+            </div>
+
+            <div id="adminUserInfo" class="hidden">
+                <div class="admin-stats-grid">
+                    <div class="admin-stat-card">
+                        <span class="admin-stat-label"> Para</span>
+                        <span id="adminStatMoney" class="admin-stat-value">0</span>
+                    </div>
+                    <div class="admin-stat-card">
+                        <span class="admin-stat-label"> En Yüksek Skor</span>
+                        <span id="adminStatHighScore" class="admin-stat-value">0</span>
+                    </div>
+                    <div class="admin-stat-card">
+                        <span class="admin-stat-label"> Açık Skinler</span>
+                        <span id="adminStatSkins" class="admin-stat-value">0</span>
+                    </div>
+                    <div class="admin-stat-card">
+                        <span class="admin-stat-label"> Aktif Güçler</span>
+                        <span id="adminStatPowers" class="admin-stat-value">0</span>
+                    </div>
+                    <div class="admin-stat-card">
+                        <span class="admin-stat-label"> Giyili Skin</span>
+                        <span id="adminStatEquipped" class="admin-stat-value">-</span>
+                    </div>
+                </div>
+
+                <div class="admin-section" style="margin-top:1rem;">
+                    <label class="admin-label">️ Değer Düzenle</label>
+                    <div class="admin-edit-row">
+                        <label>Para</label>
+                        <input type="number" id="adminEditMoney" class="admin-input" min="0">
+                        <button class="primary-btn admin-set-btn" onclick="adminSetValue('money')">Ayarla</button>
+                    </div>
+                    <div class="admin-edit-row">
+                        <label>En Yüksek Skor</label>
+                        <input type="number" id="adminEditHighScore" class="admin-input" min="0">
+                        <button class="primary-btn admin-set-btn" onclick="adminSetValue('highScore')">Ayarla</button>
+                    </div>
+                </div>
+
+                <div class="admin-section" style="margin-top:1rem;">
+                    <label class="admin-label" style="color:#ef4444;">️ Tehlikeli İşlemler</label>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="secondary-btn" style="border-color:#ef4444;color:#ef4444;font-size:0.85rem;" onclick="adminUnlockAll()">Tüm Eşyaları Aç</button>
+                        <button class="secondary-btn" style="border-color:#ef4444;color:#ef4444;font-size:0.85rem;" onclick="adminResetUser()">Kullanıcıyı Sıfırla</button>
+                        <button class="secondary-btn" style="border-color:#ef4444;color:#ef4444;font-size:0.85rem;" onclick="adminDeleteUser()">Kullanıcıyı Sil</button>
+                    </div>
+                </div>
+                <p id="adminSuccessMsg" style="color:#22c55e;font-weight:bold;margin-top:0.8rem;display:none;"> Kaydedildi!</p>
+            </div>
+
+            <div class="admin-section" style="margin-top:1.2rem;">
+                <label class="admin-label"> Tüm Kullanıcılar</label>
+                <div id="adminAllUsersList" style="max-height:150px;overflow-y:auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
